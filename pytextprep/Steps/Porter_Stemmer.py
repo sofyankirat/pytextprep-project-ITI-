@@ -268,7 +268,7 @@ def _stem_word(word: str) -> str:
     word = word.lower()
 
     if len(word) <= 2:
-        return word
+        return original
 
     word = _step1a(word)
     word = _step1b(word)

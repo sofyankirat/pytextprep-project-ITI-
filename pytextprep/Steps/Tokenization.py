@@ -50,13 +50,13 @@ def sent_tokenize(text: str) -> list:
 
     return sentences
 
-def _load_stopwords():
+def _load_stopwords(language: str = "en") -> set:
 
-    """ Load the stopwords from stopwords_en.txt as a set """
+    """ Load the stopwords of the given language from resources/stopwords_<language>.txt as a set """
 
-    path = resources.files("pytextprep").joinpath("resources", "stopwords_en.txt")
+    path = resources.files("pytextprep").joinpath("resources", f"stopwords_{language}.txt")
     text = path.read_text(encoding="utf-8")
-    
+
     words = set()
     for w in text.splitlines():
         w = w.strip()
@@ -67,11 +67,11 @@ def _load_stopwords():
 
 @register_step("remove_stopwords")
 @requires_str
-def remove_stopwords(text: str, custom_words: list=None, extra_only: bool=False) -> str:
+def remove_stopwords(text: str, custom_words: list=None, extra_only: bool=False, language: str="en") -> str:
 
     """
-        Input: A string and the list of the custom words if it exists and a boolean value that determines what is the lists that we will work on
-        Process: Case-insensitive. Uses the built-in English list plus custom_words; extra_only=True uses only the custom list. Keeps negations (not, no, nor) because they flip meaning
+        Input: A string, an optional list of custom words, a boolean extra_only, and a language code ("en" or "ar")
+        Process: Case-insensitive. Uses the built-in stopword list of the chosen language plus custom_words; extra_only=True uses only the custom list. Keeps negations (not, no, nor in English; لا, لم, لن, ليس, ما in Arabic) because they flip meaning
         Output: A string without the stopwords
     """
 
@@ -79,7 +79,7 @@ def remove_stopwords(text: str, custom_words: list=None, extra_only: bool=False)
     ans = []
     words = set()
     if extra_only == False:
-        words = _load_stopwords()
+        words = _load_stopwords(language)
     if custom_words and extra_only == False:
         custom_words = {w.lower() for w in custom_words}
         words = words | set(custom_words)
