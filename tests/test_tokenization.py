@@ -1,4 +1,5 @@
 import unittest
+from pytextprep.exceptions import InvalidStepParamsError
 
 from pytextprep.Steps.Tokenization import (
     word_tokenize, sent_tokenize, remove_stopwords, expand_contractions,
@@ -32,10 +33,39 @@ class TestTokenization(unittest.TestCase):
             ["Pi is 3.14.", "Use e.g. this one!"],
         )
 
+    def test_arabic_diacritics_not_split(self):       # extra case
+        self.assertEqual(word_tokenize("مَدْرَسَةٌ"), ["مَدْرَسَةٌ"])
+
+    def test_arabic_stopwords(self):                  # extra case
+        self.assertEqual(
+            remove_stopwords("ذهب الولد في الصباح", language="ar"),
+            "ذهب الولد الصباح",
+        )
+
+    def test_arabic_negation_kept(self):              # extra case
+        self.assertEqual(
+            remove_stopwords("لا احب الدرس", language="ar"),
+            "لا احب الدرس",
+        )
+
+    def test_arabic_marks_dropped(self):              # extra case
+        self.assertEqual(
+            word_tokenize("هل ذهبت؟ نعم، ذهبت؛"),
+            ["هل", "ذهبت", "نعم", "ذهبت"],
+        )
+
     def test_word_tokenize(self):
         self.assertEqual(
             word_tokenize("State-of-the-art NLP, isn't it?"),
             ["State-of-the-art", "NLP", "isn't", "it"],
+        )
+
+    def test_unsupported_language(self):
+        with self.assertRaises(InvalidStepParamsError) as ctx:
+            remove_stopwords("hello", language="fr")
+        self.assertEqual(
+            str(ctx.exception),
+            "unsupported language 'fr'. Supported: ['en', 'ar']",
         )
 
 

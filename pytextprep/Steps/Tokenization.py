@@ -2,6 +2,7 @@ import re
 from importlib import resources
 from ..registry import register_step
 from ..validation import requires_str
+from ..exceptions import InvalidStepParamsError
 
 @requires_str
 def word_tokenize(text: str) -> list:
@@ -12,7 +13,14 @@ def word_tokenize(text: str) -> list:
         Output: List with the matched words
     """
 
-    Word_Token = re.compile(r"[^\W_]+(?:['-][^\W_]+)*")
+    # A "letter" is a normal letter or digit (but not "_"), or an Arabic diacritic (tashkeel)
+    # Without the diacritics part, a vowelled word like مَدْرَسَةٌ would be split at every mark
+    Letter = r"(?:[^\W_]|[\u064b-\u0652])"
+    # Pattern shape: Letter+  (?: ['-] Letter+ )*
+    # Meaning: letters, then optionally (an apostrophe or hyphen + more letters), repeated
+    # Matches: hello, don't, state-of-the-art, مَدْرَسَةٌ
+    Word_Token = re.compile(Letter + r"+(?:['-]" + Letter + "+)*")
+    # Return every word in the text; anything else (spaces, punctuation like ، ؛ ؟) is skipped
     return Word_Token.findall(text)
 
 @requires_str
@@ -53,6 +61,11 @@ def sent_tokenize(text: str) -> list:
 def _load_stopwords(language: str = "en") -> set:
 
     """ Load the stopwords of the given language from resources/stopwords_<language>.txt as a set """
+
+    # Only these languages have a stopwords file in resources/
+    if language not in ("en", "ar"):
+        raise InvalidStepParamsError(
+            f"unsupported language {language!r}. Supported: ['en', 'ar']")
 
     path = resources.files("pytextprep").joinpath("resources", f"stopwords_{language}.txt")
     text = path.read_text(encoding="utf-8")
