@@ -12,7 +12,7 @@ from ..exceptions import InvalidStepParamsError
 #   4. remove_stopwords with language="en" / "ar"
 # ---------------------------------------------------------------
 
-
+# normalize_arabic = register_step("normalize_arabic")(requires_str(normalize_arabic))
 @register_step("normalize_arabic")
 @requires_str
 def normalize_arabic(text: str, taa_marbuta: bool = False) -> str:
@@ -49,7 +49,8 @@ def word_tokenize(text: str, as_string: bool=False):
     # Pattern shape: Letter+  (?: ['-] Letter+ )*
     # Meaning: letters, then optionally (an apostrophe or hyphen + more letters), repeated
     # Matches: hello, don't, state-of-the-art, مَدْرَسَةٌ
-    Word_Token = re.compile(Letter + r"+(?:['-]" + Letter + "+)*")
+    # قال عبد-الرحمن: مرحبًا! -> قال عبد-الرحمن مرحبًا
+    Word_Token = re.compile(Letter + r"+(?:['-]" + Letter + "+)*") 
     # Return every word in the text; anything else (spaces, punctuation like ، ؛ ؟) is skipped
     words = Word_Token.findall(text)
     if as_string:
